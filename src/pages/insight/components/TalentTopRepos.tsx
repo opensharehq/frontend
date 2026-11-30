@@ -1,16 +1,22 @@
+import { getRepoUrlByPlatform, inferDeveloperAvatarUrl, normalizeRepoPlatform } from '../domain/repoPlatform';
 import type { OpenRankRepoContribution } from '../types/talent';
+import { LeaderboardAvatar } from './LeaderboardAvatar';
 
 type Props = {
+  platform: string;
   repos: OpenRankRepoContribution[];
 };
 
-export function TalentTopRepos({ repos }: Props) {
+export function TalentTopRepos({ platform, repos }: Props) {
+  const repoPlatform = normalizeRepoPlatform(platform) === 'atomgit' ? 'atomgit' : 'github';
+
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {repos.map((repo, idx) => {
-        const org = repo.repoName.split('/')[0] || '';
-        const avatarUrl = `https://github.com/${org}.png?size=32`;
-        const repoUrl = `https://github.com/${repo.repoName}`;
+        const owner = repo.repoName.split('/')[0];
+        const avatar = inferDeveloperAvatarUrl(repoPlatform, owner);
+        const avatarUrl = avatar && repoPlatform === 'github' ? `${avatar}?size=32` : avatar;
+        const repoUrl = getRepoUrlByPlatform(repoPlatform, repo.repoName);
 
         return (
           <div
@@ -20,10 +26,12 @@ export function TalentTopRepos({ repos }: Props) {
             <span className="w-6 flex-shrink-0 text-center text-xs font-bold text-muted-foreground">
               #{idx + 1}
             </span>
-            <img
-              src={avatarUrl}
-              alt={org}
-              className="size-6 flex-shrink-0 rounded-full"
+            <LeaderboardAvatar
+              avatar={avatarUrl}
+              displayName={owner}
+              sizeClass="size-6 flex-shrink-0"
+              circular
+              bordered={false}
               loading="lazy"
             />
             <a

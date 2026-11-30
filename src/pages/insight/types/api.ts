@@ -11,7 +11,7 @@ export interface MetaGroupType {
 }
 
 export interface LeaderboardMeta {
-  updatedAt?: string | null;
+  updatedAt?: string | number | null;
   scopes: MetaScope[];
   groupTypes: MetaGroupType[];
 }

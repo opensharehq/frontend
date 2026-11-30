@@ -1,4 +1,4 @@
-import type { Lang } from '../types/api';
+import type { Lang, LeaderboardMeta } from '../types/api';
 import { normalizeInsightLang } from './lang';
 
 const META_UPDATE_TIME: Record<Lang, string> = {
@@ -6,7 +6,7 @@ const META_UPDATE_TIME: Record<Lang, string> = {
   en: 'Data updated at {{month}}, {{year}}',
 };
 
-export function formatUpdateTime(timestamp: string | null | undefined, lang: Lang): string {
+export function formatUpdateTime(timestamp: LeaderboardMeta['updatedAt'], lang: Lang): string {
   if (!timestamp) return '';
   const normalizedLang = normalizeInsightLang(lang);
   const date = new Date(timestamp);

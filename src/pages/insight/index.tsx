@@ -87,7 +87,8 @@ export default function InsightPage() {
     setSearchParams(writeLeaderboardFilters(searchParams, filters), { replace: true });
   }, [filters, filtersReady, meta, searchParams, setSearchParams]);
 
-  const boardKey = `${scopeValue}\u0000${unitValue}\u0000${timeType}\u0000${timeValue}\u0000${reloadKey}`;
+  const updatedAt = meta?.updatedAt;
+  const boardKey = `${scopeValue}\u0000${unitValue}\u0000${timeType}\u0000${timeValue}\u0000${updatedAt ?? ''}\u0000${reloadKey}`;
 
   // Fetch leaderboard data when filters change
   useEffect(() => {
@@ -98,7 +99,7 @@ export default function InsightPage() {
     setBoardLoading(true);
     setBoardError(null);
     setLoadedBoardKey(null);
-    void fetchLeaderboardData(url)
+    void fetchLeaderboardData(url, updatedAt)
       .then((data) => {
         if (cancelled) return;
         setLeaderboardData(data);
@@ -113,7 +114,7 @@ export default function InsightPage() {
     return () => {
       cancelled = true;
     };
-  }, [boardKey, filtersReady, scopeValue, unitValue, timeType, timeValue]);
+  }, [boardKey, filtersReady, scopeValue, unitValue, timeType, timeValue, updatedAt]);
 
   const filteredLeaderboardData = useMemo(
     () => getFilteredLeaderboardData(leaderboardData, searchKeyword),

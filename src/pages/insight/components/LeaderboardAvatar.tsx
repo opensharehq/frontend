@@ -7,6 +7,7 @@ export function LeaderboardAvatar({
   sizeClass = 'w-9 h-9',
   circular = false,
   bordered = true,
+  loading,
 }: {
   avatar: string;
   displayName: string;
@@ -15,6 +16,7 @@ export function LeaderboardAvatar({
   circular?: boolean;
   /**是否显示外边框，默认 true */
   bordered?: boolean;
+  loading?: 'eager' | 'lazy';
 }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -32,6 +34,7 @@ export function LeaderboardAvatar({
       <img
         src={avatar}
         alt={displayName}
+        loading={loading}
         referrerPolicy="no-referrer"
         className={`${sizeClass} ${radiusClass} ${borderClass} ${imgFitClass}`}
         onError={() => setFailed(true)}

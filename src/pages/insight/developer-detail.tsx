@@ -477,7 +477,7 @@ export default function DeveloperDetailPage() {
           {talentData[talentYear].openRankContributionTop10.length > 0 && (
             <div className="insight-detail-surface p-6">
               <h3 className="mb-4 text-sm font-semibold text-card-foreground">{t('insight.talentTopReposTitle')}</h3>
-              <TalentTopRepos repos={talentData[talentYear].openRankContributionTop10} />
+              <TalentTopRepos platform={platform} repos={talentData[talentYear].openRankContributionTop10} />
             </div>
           )}
 

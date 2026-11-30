@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Github, Loader2 } from 'lucide-react';
 import { readRedirectFromParams, stashSocialRedirect } from '@/lib/redirect';
 import { getFrontendSite, socialLoginProvidersForSite } from '@/lib/frontend-site';
-import { getSocialApiBaseUrl } from '@/lib/social-api';
+import { startSocialAuth } from '@/lib/social-api';
 import { Button } from '@/app/components/ui/button';
 import { AgreementCheckbox } from '@/components/agreement-checkbox';
 
@@ -61,19 +61,11 @@ export default function LoginPage() {
     if (socialLoading) return;
     // 立即标记加载状态,展示全屏遮罩,阻止重复点击
     setSocialLoading(provider);
-    const baseUrl = getSocialApiBaseUrl(provider);
-    const redirectUri = `${window.location.origin}/social-callback`;
     // 社交登录会经历 OAuth 整页跳转,以及后端重定向。
     // 自定义查询参数无法随路保留,这里先把 redirect 目标存入 sessionStorage,
     // 等回到 /social-callback 后再取出。
     stashSocialRedirect(redirectTarget);
-    // 直接跳转后端社交登录入口；后端会重定向到 OAuth 授权页
-    // 完成后再跳回前端 /social-callback 用 exchange_code 兑换 JWT
-    const query = new URLSearchParams({
-      redirect_uri: redirectUri,
-      frontend_site: getFrontendSite(),
-    });
-    window.location.href = `${baseUrl}/auth/social/${provider}/start?${query.toString()}`;
+    startSocialAuth(provider);
   }
 
   function getProviderDisplayName(providerId: EnabledSocialProvider) {

@@ -2,8 +2,12 @@ import { DATA_BASE_URL } from './constants';
 import { normalizeLeaderboardMeta } from '../domain/meta';
 import type { LeaderboardDataFile, LeaderboardItem, LeaderboardMeta } from '../types/api';
 
+function currentCacheHour(): number {
+  return Math.floor(Date.now() / (60 * 60 * 1000));
+}
+
 export async function fetchLeaderboardMeta(): Promise<LeaderboardMeta> {
-  const response = await fetch(`${DATA_BASE_URL}meta.json`);
+  const response = await fetch(`${DATA_BASE_URL}meta.json?hour=${currentCacheHour()}`);
   if (!response.ok) {
     throw new Error(`HTTP error! status: ${response.status}`);
   }
@@ -11,8 +15,13 @@ export async function fetchLeaderboardMeta(): Promise<LeaderboardMeta> {
   return normalizeLeaderboardMeta(raw);
 }
 
-export async function fetchLeaderboardData(dataUrl: string): Promise<LeaderboardItem[]> {
-  const response = await fetch(dataUrl);
+export async function fetchLeaderboardData(
+  dataUrl: string,
+  updatedAt: LeaderboardMeta['updatedAt'],
+): Promise<LeaderboardItem[]> {
+  const url = new URL(dataUrl);
+  url.searchParams.set('v', String(updatedAt ?? `hour-${currentCacheHour()}`));
+  const response = await fetch(url.toString(), { cache: 'force-cache' });
   if (!response.ok) {
     throw new Error(`HTTP error! status: ${response.status}`);
   }

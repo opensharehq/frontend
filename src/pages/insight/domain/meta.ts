@@ -3,8 +3,9 @@ import { isDivisionZeroTypeName } from './labelTypes';
 
 export function normalizeLeaderboardMeta(raw: unknown): LeaderboardMeta {
   const r = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const { updatedAt } = r;
   return {
-    updatedAt: (r.updatedAt as string | null | undefined) ?? null,
+    updatedAt: typeof updatedAt === 'string' || typeof updatedAt === 'number' ? updatedAt : null,
     scopes: Array.isArray(r.scopes) ? (r.scopes as LeaderboardMeta['scopes']) : [],
     groupTypes: Array.isArray(r.groupTypes) ? (r.groupTypes as LeaderboardMeta['groupTypes']) : [],
   };

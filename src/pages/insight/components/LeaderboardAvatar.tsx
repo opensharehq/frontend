@@ -27,7 +27,7 @@ export function LeaderboardAvatar({
   const isFlagCdn = typeof avatar === 'string' && avatar.includes('flagcdn.com');
   const imgFitClass = isFlagCdn
     ? 'object-contain bg-[#334155]'
-    : 'object-cover bg-slate-500 [.dark_&]:bg-slate-100';
+    : 'object-cover bg-slate-200 [.dark_&]:bg-slate-100';
   const radiusClass = circular ? 'rounded-full' : 'rounded';
   const borderClass = bordered ? 'border-2 border-[#475569]' : '';
 

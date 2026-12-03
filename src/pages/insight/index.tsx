@@ -7,6 +7,7 @@ import { buildDataUrl, getFilteredLeaderboardData, ITEMS_PER_PAGE, leaderboardIt
 import { formatUpdateTime } from './domain/format';
 import { normalizeInsightLang } from './domain/lang';
 import {
+  applyLeaderboardTimeChange,
   hasCanonicalLeaderboardFilters,
   resolveLeaderboardFilters,
   type LeaderboardFilters,
@@ -167,6 +168,15 @@ export default function InsightPage() {
     updateFilters({ ...patch, search: '', page: 1 });
   }, [updateFilters]);
 
+  // Changing the time range keeps the name filter so the filtered view survives
+  // the switch; only the page is reset.
+  const commitTimeChange = useCallback((
+    timeType: LeaderboardFilters['timeType'],
+    time: string,
+  ) => {
+    updateFilters(applyLeaderboardTimeChange(filters, timeType, time));
+  }, [filters, updateFilters]);
+
   const retryInsightData = useCallback(() => {
     setMetaError(null);
     setBoardError(null);
@@ -223,7 +233,7 @@ export default function InsightPage() {
               commitFilterChange({ unit: v });
             }}
             onTimeChange={(nextTimeType, nextTimeValue) => {
-              commitFilterChange({ timeType: nextTimeType, time: nextTimeValue });
+              commitTimeChange(nextTimeType, nextTimeValue);
             }}
             onSearchChange={(v) => {
               updateFilters({ search: v, page: 1 }, { replace: true });

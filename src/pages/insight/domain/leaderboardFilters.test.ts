@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LeaderboardMeta } from '../types/api';
 import {
+  applyLeaderboardTimeChange,
   hasCanonicalLeaderboardFilters,
   resolveLeaderboardFilters,
   writeLeaderboardFilters,
@@ -87,5 +88,33 @@ describe('OpenLeaderboard URL filters', () => {
     expect(getInsightHomePath(query)).toBe(
       '/insight/open-leaderboard?scope=Global&unit=Project&timeType=month&time=2025-05&search=&page=1',
     );
+  });
+
+  it('keeps the name filter when only the period changes', () => {
+    const filters = resolveLeaderboardFilters(
+      new URLSearchParams(
+        'scope=China&unit=Project&timeType=month&time=2026-09&search=atomcode&page=4',
+      ),
+      meta,
+    );
+
+    const nextMonth = applyLeaderboardTimeChange(filters, 'month', '2026-08');
+
+    expect(nextMonth).toEqual({
+      scope: 'China',
+      unit: 'Project',
+      timeType: 'month',
+      time: '2026-08',
+      search: 'atomcode',
+      page: 1,
+    });
+    expect(writeLeaderboardFilters(new URLSearchParams(), nextMonth).get('search')).toBe(
+      'atomcode',
+    );
+
+    const nextYear = applyLeaderboardTimeChange(filters, 'year', '2026');
+    expect(nextYear.search).toBe('atomcode');
+    expect(nextYear.timeType).toBe('year');
+    expect(nextYear.page).toBe(1);
   });
 });

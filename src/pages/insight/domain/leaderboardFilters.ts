@@ -89,6 +89,18 @@ export function writeLeaderboardFilters(
   return next;
 }
 
+/**
+ * Changing the period keeps the name filter applied and only resets the page,
+ * so a filtered leaderboard stays filtered after switching month/year.
+ */
+export function applyLeaderboardTimeChange(
+  filters: LeaderboardFilters,
+  timeType: LeaderboardTimeType,
+  time: string,
+): LeaderboardFilters {
+  return { ...filters, timeType, time, page: 1 };
+}
+
 export function hasCanonicalLeaderboardFilters(
   params: URLSearchParams,
   filters: LeaderboardFilters,

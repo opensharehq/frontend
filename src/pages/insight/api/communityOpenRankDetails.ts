@@ -1,20 +1,24 @@
 import { normalizeRepoPlatform } from '../domain/repoPlatform';
 import { TREND_DATA_BASE } from './constants';
+import type { CommunityActivityDetailsFile } from '../domain/communityActivityDetails';
 import type { CommunityOpenRankDetailsFile } from '../domain/communityOpenRankDetails';
 
-export async function fetchCommunityOpenRankDetails(labelId: string): Promise<CommunityOpenRankDetailsFile | null> {
-  if (!labelId) return null;
+async function fetchDetailsFile(path: string, signal?: AbortSignal): Promise<Record<string, unknown> | null> {
   try {
-    const res = await fetch(`${TREND_DATA_BASE}${labelId}/community_openrank_details.json`);
+    const res = await fetch(`${TREND_DATA_BASE}${path}`, signal ? { signal } : undefined);
     if (!res.ok) return null;
     const json: unknown = await res.json();
     if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
-    const keys = Object.keys(json as object);
-    if (keys.length === 0) return null;
-    return json as CommunityOpenRankDetailsFile;
+    if (Object.keys(json).length === 0) return null;
+    return json as Record<string, unknown>;
   } catch {
     return null;
   }
+}
+
+export async function fetchCommunityOpenRankDetails(labelId: string): Promise<CommunityOpenRankDetailsFile | null> {
+  if (!labelId) return null;
+  return fetchDetailsFile(`${labelId}/community_openrank_details.json`);
 }
 
 export async function fetchRepoCommunityOpenRankDetails(
@@ -23,15 +27,9 @@ export async function fetchRepoCommunityOpenRankDetails(
 ): Promise<CommunityOpenRankDetailsFile | null> {
   if (!repoName) return null;
   const p = normalizeRepoPlatform(platform || 'github');
-  try {
-    const res = await fetch(`${TREND_DATA_BASE}${p}/${repoName}/community_openrank_details.json`);
-    if (!res.ok) return null;
-    const json: unknown = await res.json();
-    if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
-    const keys = Object.keys(json as object);
-    if (keys.length === 0) return null;
-    return json as CommunityOpenRankDetailsFile;
-  } catch {
-    return null;
-  }
+  return fetchDetailsFile(`${p}/${repoName}/community_openrank_details.json`);
+}
+
+export function fetchCommunityActivityDetails(path: string, signal: AbortSignal): Promise<CommunityActivityDetailsFile | null> {
+  return fetchDetailsFile(`${path}/activity_details.json`, signal);
 }

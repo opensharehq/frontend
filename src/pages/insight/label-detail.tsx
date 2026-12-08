@@ -22,6 +22,7 @@ import { divisionLabelFlagAvatarUrl } from './domain/geography';
 import { getRepoUrlByPlatform } from './domain/repoPlatform';
 import { EMPTY_TREND } from './domain/trends';
 import { computeInitialTimeValue } from './domain/timeRange';
+import { useCommunityActivityDetails } from './useCommunityActivityDetails';
 import type { ContributionRow, LeaderboardItem, MetaLabelEntry, RepoTrendMap } from './types/api';
 import type { CommunityOpenRankDetailsFile } from './domain/communityOpenRankDetails';
 
@@ -92,6 +93,7 @@ export default function LabelDetailPage() {
   const [metaDescZh, setMetaDescZh] = useState<string | null>(null);
   const [contributions, setContributions] = useState<ContributionRow[]>([]);
   const [communityOpenRankDetails, setCommunityOpenRankDetails] = useState<CommunityOpenRankDetailsFile | null>(null);
+  const communityActivityDetails = useCommunityActivityDetails(labelId);
   const breadcrumbSectionLabel = getLabelBreadcrumbSection(labelId, metaLabelType, t);
   const fallbackCurrentLabel = labelId || t('insight.leaderboard');
 
@@ -410,6 +412,7 @@ export default function LabelDetailPage() {
         <div className="insight-detail-panel">
           <CommunityDeveloperOpenRank
             details={communityOpenRankDetails}
+            activityDetails={communityActivityDetails}
             meta={null}
             timeType={trendMode}
             sectionTimeValue={sectionTimeValue || timeKey}

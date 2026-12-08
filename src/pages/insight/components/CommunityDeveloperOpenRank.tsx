@@ -2,6 +2,11 @@ import { Icon } from '@iconify/react/offline';
 import { useEffect, useMemo, useState } from 'react';
 import type { Lang, LeaderboardItem, LeaderboardMeta } from '../types/api';
 import {
+  communityActivityActorKey,
+  getCommunityActivityCounts,
+  type CommunityActivityDetailsFile,
+} from '../domain/communityActivityDetails';
+import {
   buildCommunityOpenRankDisplayRows,
   getCommunityOpenRankDataBounds,
   type CommunityOpenRankDetailsFile,
@@ -15,9 +20,16 @@ import { RepoPlatformIcon } from './RepoPlatformIcon';
 import { InsightDetailSectionHeader } from './InsightDetailVisuals';
 
 const PAGE_SIZE = 10;
+const ACTIVITY_COLUMNS = [
+  ['openIssue', 'insight.detailStatOpenIssue', 'w-28'],
+  ['issueComment', 'insight.detailStatIssueComment', 'w-30'],
+  ['openPull', 'insight.detailStatOpenPull', 'w-23'],
+  ['reviewComment', 'insight.detailStatReviewComment', 'w-22'],
+] as const;
 
 type Props = {
   details: CommunityOpenRankDetailsFile;
+  activityDetails: CommunityActivityDetailsFile | null;
   meta: LeaderboardMeta | null;
   timeType: 'month' | 'year';
   sectionTimeValue: string;
@@ -34,6 +46,7 @@ type Props = {
 
 export function CommunityDeveloperOpenRank({
   details,
+  activityDetails,
   meta,
   timeType,
   sectionTimeValue,
@@ -50,6 +63,10 @@ export function CommunityDeveloperOpenRank({
   const rows = useMemo(
     () => buildCommunityOpenRankDisplayRows(details, timeType, sectionTimeValue, meta, dataBounds),
     [details, timeType, sectionTimeValue, meta, dataBounds],
+  );
+  const activityByActor = useMemo(
+    () => getCommunityActivityCounts(activityDetails, sectionTimeValue),
+    [activityDetails, sectionTimeValue],
   );
 
   useEffect(() => {
@@ -133,132 +150,108 @@ export function CommunityDeveloperOpenRank({
           {controls}
         </div>
       )}
-      <div className="overflow-x-auto rounded-lg border border-border bg-card">
+      <div
+        className="overflow-x-auto rounded-lg border border-border bg-card"
+        role="region"
+        aria-label={t('insight.detailCommunityDevelopersHeading')}
+        tabIndex={0}
+      >
         {rows.length === 0 ? (
           <p className="py-8 text-center text-sm font-mono text-muted-foreground">{t('insight.noData')}</p>
         ) : (
-          <div className="min-w-[44rem] divide-y divide-border/60">
-            <div
-              className="flex items-center gap-2 bg-background px-2 py-2"
-              role="row"
-            >
-              <div
-                className="w-[4.25rem] flex-shrink-0 text-center font-mono text-[10px] font-semibold leading-tight text-muted-foreground sm:text-xs"
-                role="columnheader"
-              >
-                {t('insight.detailCommunityColRank')}
-              </div>
-              <span
-                className="flex h-6 w-8 flex-shrink-0 items-center justify-center text-center font-mono text-[10px] font-semibold leading-tight text-muted-foreground sm:text-xs"
-                role="columnheader"
-              >
-                {t('insight.detailCommunityColPlatform')}
-              </span>
-              <div className="w-7 flex-shrink-0" aria-hidden />
-              <div
-                className="min-w-0 flex-1 font-mono text-[10px] font-semibold text-muted-foreground sm:text-xs"
-                role="columnheader"
-              >
-                {t('insight.headerName')}
-              </div>
-              <div
-                className="w-24 flex-shrink-0 px-0.5 text-center font-mono text-[10px] font-semibold leading-tight text-muted-foreground sm:w-28 sm:text-xs"
-                role="columnheader"
-              >
-                {t('insight.detailCommunityColUserDashboard')}
-              </div>
-              <div className="flex-shrink-0 flex items-center justify-end gap-3" role="presentation">
-                <div
-                  className="w-28 shrink-0 text-right font-mono text-[10px] font-semibold text-muted-foreground sm:text-xs"
-                  role="columnheader"
-                >
-                  {t('insight.headerOpenRank')}
-                </div>
-                <div
-                  className="w-24 shrink-0 text-right font-mono text-[10px] font-semibold text-muted-foreground sm:text-xs"
-                  role="columnheader"
-                >
-                  {t('insight.detailCommunityColChange')}
-                </div>
-              </div>
-            </div>
-            {pageRows.map((r) => {
-              const profileUrl = getDeveloperProfileUrlByPlatform(r.platform, r.login);
-              const nameCls = 'block truncate text-xs font-medium leading-tight text-foreground';
-              return (
-                <div
-                  key={`${r.platform}-${r.id}-${r.login}`}
-                  className="flex min-h-0 items-center gap-2 px-2 py-1 transition-colors hover:bg-secondary/70"
-                >
-                  <div className="flex-shrink-0 flex items-center gap-1 w-[4.25rem]">
-                    <span className="w-6 text-center font-mono text-xs font-bold tabular-nums text-muted-foreground">
-                      {r.rank}
-                    </span>
-                    <DeltaDisplay value={r.rankDelta} isInt compact />
-                  </div>
-                  <span
-                    className="flex-shrink-0 flex items-center justify-center w-8 h-6"
-                    title={r.platform}
-                    aria-label={r.platform}
+          <table className="w-full min-w-[59rem] table-fixed text-xs">
+            <thead className="whitespace-nowrap bg-background font-mono leading-tight text-muted-foreground [&_th]:py-2 [&_th]:font-semibold">
+              <tr>
+                <th scope="col" className="w-20 px-2">{t('insight.detailCommunityColRank')}</th>
+                <th scope="col" className="w-16 px-0.5">{t('insight.detailCommunityColPlatform')}</th>
+                <th scope="col" className="px-2 text-left">{t('insight.headerName')}</th>
+                <th scope="col" className="w-30 px-2">{t('insight.detailCommunityColUserDashboard')}</th>
+                <th scope="col" className="w-20 px-2 text-right">{t('insight.headerOpenRank')}</th>
+                <th scope="col" className="w-20 px-2 text-right">{t('insight.detailCommunityColChange')}</th>
+                {ACTIVITY_COLUMNS.map(([field, label, width]) => (
+                  <th key={field} scope="col" className={`${width} px-2 text-right`}>{t(label)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="[&_td]:px-2 [&_td]:py-1">
+              {pageRows.map((r) => {
+                const profileUrl = getDeveloperProfileUrlByPlatform(r.platform, r.login);
+                const nameCls = 'block truncate text-xs font-medium leading-tight text-foreground';
+                const actorKey = communityActivityActorKey(r.platform, r.id);
+                const counts = actorKey ? activityByActor.get(actorKey) : undefined;
+                return (
+                  <tr
+                    key={`${r.platform}-${r.id}-${r.login}`}
+                    className="border-t border-border/60 transition-colors hover:bg-secondary/70"
                   >
-                    <RepoPlatformIcon platform={r.platform} size="xs" />
-                  </span>
-                  <div className="w-7 h-7 flex-shrink-0 relative">
-                    <LeaderboardAvatar
-                      avatar={r.avatarUrl}
-                      displayName={r.login}
-                      sizeClass="w-7 h-7"
-                      circular
-                    />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    {profileUrl === '#' ? (
-                      <span className={nameCls}>{r.login}</span>
-                    ) : (
-                      <a
-                        href={profileUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`${nameCls} hover:text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded`}
-                      >
-                        {r.login}
-                      </a>
-                    )}
-                  </div>
-                  <div className="w-24 sm:w-28 flex-shrink-0 flex justify-center items-center">
-                    <button
-                      type="button"
-                      title={t('insight.detailCommunityColUserDashboard')}
-                      aria-label={t('insight.detailCommunityColUserDashboard')}
-                      onClick={() =>
-                        onDeveloperClick({
-                          itemType: 'user',
-                          platform: r.platform,
-                          id: r.id,
-                          login: r.login,
-                          name: r.login,
-                          avatar: r.avatarUrl,
-                        })
-                      }
-                      className="flex size-10 items-center justify-center rounded-lg border border-border bg-secondary text-primary transition-colors hover:border-primary/50 hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:size-8"
-                    >
-                      <Icon icon="mdi:view-dashboard-outline" className="text-lg" aria-hidden />
-                    </button>
-                  </div>
-                  <div className="flex-shrink-0 flex items-center justify-end gap-3">
-                    <div className="w-28 text-right shrink-0">
-                      <span className="font-mono text-sm font-bold leading-none tabular-nums text-foreground">
-                        {r.score.toFixed(1)}
+                    <td>
+                      <div className="flex items-center gap-1">
+                        <span className="w-6 shrink-0 text-center font-mono font-bold tabular-nums text-muted-foreground">
+                          {r.rank}
+                        </span>
+                        <DeltaDisplay value={r.rankDelta} isInt compact />
+                      </div>
+                    </td>
+                    <td>
+                      <span className="flex justify-center" title={r.platform} aria-label={r.platform}>
+                        <RepoPlatformIcon platform={r.platform} size="xs" />
                       </span>
-                    </div>
-                    <div className="w-24 flex justify-end shrink-0">
-                      <DeltaDisplay value={r.openrankDelta} compact />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                    </td>
+                    <td>
+                      <div className="flex items-center gap-2">
+                        <div className="relative size-7 shrink-0">
+                          <LeaderboardAvatar avatar={r.avatarUrl} displayName={r.login} sizeClass="size-7" circular />
+                        </div>
+                        {profileUrl === '#' ? (
+                          <span className={nameCls}>{r.login}</span>
+                        ) : (
+                          <a
+                            href={profileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`${nameCls} hover:text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded`}
+                          >
+                            {r.login}
+                          </a>
+                        )}
+                      </div>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        title={t('insight.detailCommunityColUserDashboard')}
+                        aria-label={t('insight.detailCommunityColUserDashboard')}
+                        onClick={() =>
+                          onDeveloperClick({
+                            itemType: 'user',
+                            platform: r.platform,
+                            id: r.id,
+                            login: r.login,
+                            name: r.login,
+                            avatar: r.avatarUrl,
+                          })
+                        }
+                        className="mx-auto flex size-10 items-center justify-center rounded-lg border border-border bg-secondary text-primary transition-colors hover:border-primary/50 hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:size-8"
+                      >
+                        <Icon icon="mdi:view-dashboard-outline" className="text-lg" aria-hidden />
+                      </button>
+                    </td>
+                    <td className="text-right font-mono text-sm font-bold leading-none tabular-nums text-foreground">
+                      {r.score.toFixed(1)}
+                    </td>
+                    <td>
+                      <div className="flex justify-end"><DeltaDisplay value={r.openrankDelta} compact /></div>
+                    </td>
+                    {ACTIVITY_COLUMNS.map(([field]) => (
+                      <td key={field} className="text-right font-mono tabular-nums text-foreground">
+                        {counts?.[field] ?? '-'}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         )}
       </div>
     </div>

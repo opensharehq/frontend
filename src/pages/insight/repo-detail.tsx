@@ -20,6 +20,7 @@ import { InsightDetailTrendPanel } from './components/InsightDetailTrendPanel';
 import { inferredDeveloperAvatarUrl } from './domain/communityOpenRankDetails';
 import { EMPTY_TREND, pickTrendMode } from './domain/trends';
 import { computeInitialTimeValue } from './domain/timeRange';
+import { useCommunityActivityDetails } from './useCommunityActivityDetails';
 import type { ContributionRow, RepoTrendMap, MetaLabelEntry, TrendSeries } from './types/api';
 import type { CommunityOpenRankDetailsFile } from './domain/communityOpenRankDetails';
 
@@ -63,6 +64,7 @@ export default function RepoDetailPage() {
   const [communityOpenRankDetails, setCommunityOpenRankDetails] = useState<CommunityOpenRankDetailsFile | null>(null);
 
   const normalizedPlatform = normalizeRepoPlatform(platform || 'github');
+  const communityActivityDetails = useCommunityActivityDetails(platform && owner && repo ? `${normalizedPlatform}/${repoName}` : '');
 
   useEffect(() => {
     if (!platform || !owner || !repo) return;
@@ -272,6 +274,7 @@ export default function RepoDetailPage() {
         <div className="insight-detail-panel">
           <CommunityDeveloperOpenRank
             details={communityOpenRankDetails}
+            activityDetails={communityActivityDetails}
             meta={null}
             timeType={trendMode}
             sectionTimeValue={sectionTimeValue || timeKey}

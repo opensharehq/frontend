@@ -168,6 +168,14 @@
   padding: .85rem;
   border-left: 1px solid var(--border);
 }
+.og-body > aside.og-ranking { overflow: clip; }
+.og-directory {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: .5rem;
+}
 .og-page footer {
   grid-area: 2 / 1;
   max-height: 36cqh;
@@ -187,7 +195,7 @@
   border: 1px solid transparent;
   padding: .2rem .35rem;
 }
-.og-domains i, .og-row i { border-radius: 50%; display: inline-block; width: .55rem; height: .55rem; flex: none; }
+.og-domains i { border-radius: 50%; display: inline-block; width: .55rem; height: .55rem; flex: none; }
 .og-edge { display: inline-block; width: 1.25rem; height: 1px; background: var(--og-edge); }
 .og-credit { height: 2px; background: var(--og-credit); }
 .og-body[data-view="map"] { grid-template-columns: minmax(0, 1fr); }

@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from 'next-themes'
 import { ArrowLeft, ArrowRight, Diamond, LoaderCircle, Maximize, Minus, Orbit, Plus, RotateCcw, Search } from 'lucide-react'
 import { ThemeToggle } from '@/app/components/theme-toggle'
+import { LeaderboardAvatar } from '../components/LeaderboardAvatar'
+import { inferLabelAvatarUrl } from '../domain/repoPlatform'
 import { GalaxyDetails } from './GalaxyDetails'
 import { detailLoader, loadGalaxy } from './api'
 import { displayName, domainColor, filterGraph, initialFilter, searchIndex, unclassified, type Filter, type Hit, type Scope } from './model'
@@ -42,33 +44,63 @@ export default function OpenGalaxyPage() {
   )
 }
 
-function Directory({ graph, scope, select, dark }: { graph: GalaxyGraph; scope: Scope; select: (i: number) => void; dark: boolean }) {
+const minRowHeight = 44
+
+function Directory({ graph, scope, select }: { graph: GalaxyGraph; scope: Scope; select: (i: number) => void }) {
   const { text, zh } = useText()
-  const [page, setPage] = useState(0)
+  const list = useRef<HTMLDivElement>(null)
+  const [pageSize, setPageSize] = useState(1)
+  // Keep the same entry in view when the panel is resized.
+  const [anchor, setAnchor] = useState(0)
+  useLayoutEffect(() => {
+    const el = list.current
+    if (!el) return
+    const measure = () => {
+      const height = el.getBoundingClientRect().height
+      if (height > 0) setPageSize(Math.max(1, Math.floor(height / minRowHeight)))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure)
+      return () => window.removeEventListener('resize', measure)
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
   const ids = scope.shared ? scope.developers : scope.projects
-  const pages = Math.max(1, Math.ceil(ids.length / 15))
+  const pages = Math.max(1, Math.ceil(ids.length / pageSize))
+  const page = Math.floor(anchor / pageSize)
+  const start = page * pageSize
   return (
-    <div className="grid gap-3">
+    <div className="og-directory">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">{scope.shared ? text('多榜贡献者', 'Shared contributors') : text('项目影响力', 'Project OpenRank')}</h2>
         <div className="flex items-center gap-1 text-xs text-muted-foreground">
-          <button className="og-icon" aria-label={text('上一页','Previous page')} disabled={!page} onClick={() => setPage(page-1)}><ArrowLeft /></button>
+          <button className="og-icon" aria-label={text('上一页','Previous page')} disabled={!page} onClick={() => setAnchor(start - pageSize)}><ArrowLeft /></button>
           {page+1} / {pages}
-          <button className="og-icon" aria-label={text('下一页','Next page')} disabled={page+1 >= pages} onClick={() => setPage(page+1)}><ArrowRight /></button>
+          <button className="og-icon" aria-label={text('下一页','Next page')} disabled={page+1 >= pages} onClick={() => setAnchor(start + pageSize)}><ArrowRight /></button>
         </div>
       </div>
-      {!ids.length && <p className="text-sm text-muted-foreground">{text('无匹配结果，试试清除筛选。','No matches. Try clearing filters.')}</p>}
-      {ids.slice(page*15, page*15+15).map((index,i) => {
-        const node = graph.nodes[index]
-        return (
-          <button className="og-row" key={node.id} onClick={() => select(index)}>
-            <span className="w-7 text-left text-muted-foreground">{page*15+i+1}</span>
-            {node.kind === 'project' ? <i style={{background: domainColor(node.domains[0] || unclassified,dark)}} /> : <Diamond className="size-3 text-primary" />}
-            <span className="min-w-0 flex-1 truncate text-left">{displayName(node,zh)}</span>
-            <strong className="font-mono">{scope.shared ? node.links.length + text(' 个项目',' projects') : node.score?.toFixed(2)}</strong>
-          </button>
-        )
-      })}
+      <div ref={list} className="grid min-h-0" style={{ gridTemplateRows: `repeat(${pageSize}, minmax(0, 1fr))` }}>
+        {!ids.length && <p className="text-sm text-muted-foreground">{text('无匹配结果，试试清除筛选。','No matches. Try clearing filters.')}</p>}
+        {ids.slice(start, start + pageSize).map((index, i) => {
+          const node = graph.nodes[index]
+          const name = displayName(node, zh)
+          return (
+            <button className="og-row" key={node.id} onClick={() => select(index)}>
+              <span className="min-w-7 text-left text-muted-foreground">{start + i + 1}</span>
+              {node.kind === 'project' ? (
+                <span aria-hidden="true">
+                  <LeaderboardAvatar avatar={inferLabelAvatarUrl(node.id)} displayName={name} sizeClass="size-6" bordered={false} />
+                </span>
+              ) : <Diamond className="size-3 text-primary" />}
+              <span className="min-w-0 flex-1 truncate text-left">{name}</span>
+              <strong className="whitespace-nowrap font-mono">{scope.shared ? node.links.length + text(' 个项目',' projects') : node.score?.toFixed(2)}</strong>
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -79,15 +111,13 @@ function Explorer({ graph }: { graph: GalaxyGraph }) {
   const [filter, setFilter] = useState<Filter>(initialFilter)
   const [selection, setSelection] = useState<{index: number; source?: number}>(() => {
     const id = new URLSearchParams(window.location.search).get('node')
-    return { index: id ? graph.nodes.findIndex(n => n.id === id) : 0 }
+    return { index: id ? graph.nodes.findIndex(n => n.id === id) : -1 }
   })
   const focus = selection.index
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(0)
   const activeResult = useRef<HTMLButtonElement>(null)
-  const [view, setView] = useState<'auto' | 'map' | 'preview'>(() =>
-    focus >= 0 && new URLSearchParams(window.location.search).has('node') ? 'preview' : 'auto'
-  )
+  const [view, setView] = useState<'auto' | 'map' | 'preview'>(focus >= 0 ? 'preview' : 'auto')
   const [attempt, retry] = useState(0)
   const [loaded, setLoaded] = useState<{ index: number; detail?: GalaxyDetail; failed?: boolean }>()
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -220,12 +250,12 @@ function Explorer({ graph }: { graph: GalaxyGraph }) {
           </div>
           <span className="og-hint">{hint}</span>
         </div>
-        <aside id="og-preview" ref={panel} className="dark-scrollbar" aria-label={text('星图快览','Galaxy preview')}>
+        <aside id="og-preview" ref={panel} className={focus >= 0 ? 'dark-scrollbar' : 'og-ranking'} aria-label={text('星图快览','Galaxy preview')}>
           {focus >= 0 ? <>
             {!scope.mask[focus] && <p className="mb-2 text-xs text-muted-foreground">{text('当前节点在筛选范围外','Outside current filters')}</p>}
             <GalaxyDetails graph={graph} index={focus} sourceProject={selection.source} detail={data?.detail} error={!!data?.failed}
               onRetry={() => { setLoaded(undefined); retry(n => n+1) }} onClose={() => select(-1)} onLocate={() => locate(focus)} onSelect={select} />
-          </> : <Directory key={JSON.stringify(filter)} graph={graph} scope={scope} dark={dark} select={select} />}
+          </> : <Directory key={JSON.stringify(filter)} graph={graph} scope={scope} select={select} />}
         </aside>
         <footer>
           <div className="og-key">

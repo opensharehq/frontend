@@ -6,14 +6,15 @@ import { buildSmoothPath, getYAxisTicks } from '../domain/chartSvg';
 export type TrendChartTone = 'violet' | 'lime' | 'cyan' | 'amber';
 
 type Props = {
-  values: number[];
+  values: (number | null)[];
   label: string;
   monthLabels: string[];
   noDataText: string;
   tone?: TrendChartTone;
 };
 
-function formatTrendValue(value: number): string {
+function formatTrendValue(value: number | null): string {
+  if (value === null) return '—';
   return Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
 
@@ -44,7 +45,7 @@ export function TrendChart({ values, label, monthLabels, noDataText, tone = 'lim
   }
 
   const n = values.length;
-  if (n === 0) {
+  if (!values.some((value) => value !== null)) {
     return (
       <div className="detail-trend-chart" data-tone={tone}>
         <div className="detail-trend-chart__header">
@@ -55,7 +56,7 @@ export function TrendChart({ values, label, monthLabels, noDataText, tone = 'lim
     );
   }
 
-  const max = Math.max(...values, 1);
+  const max = Math.max(...values.map((value) => value ?? 0), 1);
   const yTicks = getYAxisTicks(max);
   const displayMax = yTicks[yTicks.length - 1];
   const padX = 1.5;
@@ -67,21 +68,33 @@ export function TrendChart({ values, label, monthLabels, noDataText, tone = 'lim
     const y = padY + plotHeight - (Number(value) / displayMax) * plotHeight;
     return [x, y] as [number, number];
   });
-  const linePath = buildSmoothPath(points as number[][]);
-  const areaPath = `${linePath} L${padX + plotWidth},${padY + plotHeight} L${padX},${padY + plotHeight} Z`;
+  // Preserve calendar spacing across gaps. Each continuous run closes its own area.
+  const segments: [number, number][][] = [];
+  points.forEach((point, index) => {
+    if (values[index] === null) return;
+    if (index === 0 || values[index - 1] === null) segments.push([]);
+    segments[segments.length - 1].push(point);
+  });
+  const paths = segments.map(buildSmoothPath);
+  const linePath = paths.join(' ');
+  const floor = padY + plotHeight;
+  const areaPath = segments.map((run, i) =>
+    `${paths[i]} L${run[run.length - 1][0]},${floor} L${run[0][0]},${floor} Z`
+  ).join(' ');
   const latestIndex = n - 1;
-  const latestValue = Number(values[latestIndex] ?? 0);
-  const previousValue = n >= 2 ? Number(values[latestIndex - 1] ?? 0) : 0;
-  const latestDelta = latestValue - previousValue;
-  const latestDeltaPct = previousValue === 0 ? null : (latestDelta / Math.abs(previousValue)) * 100;
-  const isLatestUp = latestDelta >= 0;
+  const latestValue = values[latestIndex];
+  const previousValue = values[latestIndex - 1] ?? null;
+  const latestDelta = latestValue !== null && previousValue !== null ? latestValue - previousValue : null;
+  const latestDeltaPct = latestDelta === null || !previousValue ? null : (latestDelta / Math.abs(previousValue)) * 100;
+  const isLatestUp = latestDelta !== null && latestDelta >= 0;
   const DeltaIcon = isLatestUp ? TrendingUp : TrendingDown;
-  const peakIndex = values.reduce((best, value, index) => value > values[best] ? index : best, 0);
-  const shownIndex = activeIndex ?? latestIndex;
+  const peakIndex = values.reduce<number>((best, value, index) =>
+    value !== null && value > (values[best] ?? -Infinity) ? index : best, 0);
+  const shownIndex = Math.min(activeIndex ?? latestIndex, latestIndex);
   const shownLabel = labels[shownIndex] || '';
-  const shownValue = Number(values[shownIndex] ?? 0);
+  const shownValue = values[shownIndex];
   const shownPoint = points[shownIndex];
-  const summary = `${label}: ${shownLabel} ${shownValue}`;
+  const summary = `${label}: ${shownLabel} ${shownValue ?? noDataText}`;
 
   const updateIndexFromClientX = (clientX: number, width: number, left: number) => {
     const x = (clientX - left) / width;
@@ -97,7 +110,7 @@ export function TrendChart({ values, label, monthLabels, noDataText, tone = 'lim
           <span className="detail-trend-chart__label">{label}</span>
           <div className="detail-trend-chart__latest-row">
             <strong>{formatTrendValue(latestValue)}</strong>
-            {n >= 2 ? (
+            {latestDelta !== null ? (
               <span className={`detail-trend-chart__delta ${isLatestUp ? 'is-up' : 'is-down'}`}>
                 <DeltaIcon className="size-3.5" aria-hidden />
                 <span>{latestDelta >= 0 ? '+' : '-'}{formatTrendValue(Math.abs(latestDelta))}</span>
@@ -111,7 +124,7 @@ export function TrendChart({ values, label, monthLabels, noDataText, tone = 'lim
             {t('insight.detailTrendPeak')}
             {labels[peakIndex] ? ` · ${labels[peakIndex]}` : ''}
           </span>
-          <strong>{formatTrendValue(Number(values[peakIndex] ?? 0))}</strong>
+          <strong>{formatTrendValue(values[peakIndex])}</strong>
         </div>
       </div>
 
@@ -184,20 +197,29 @@ export function TrendChart({ values, label, monthLabels, noDataText, tone = 'lim
             <path d={linePath} className="detail-trend-chart__line" fill="none" vectorEffect="non-scaling-stroke" />
           </svg>
 
-          <span
-            className="detail-trend-chart__latest-dot"
-            style={{ left: `${points[latestIndex][0]}%`, top: `${points[latestIndex][1]}%` }}
-            aria-hidden
-          />
+          {points.map(([x, y], i) => {
+            const isolated = values[i - 1] == null && values[i + 1] == null;
+            if (values[i] === null || (i !== latestIndex && !isolated)) return null;
+            return (
+              <span
+                key={i}
+                className="detail-trend-chart__latest-dot"
+                style={{ left: `${x}%`, top: `${y}%` }}
+                aria-hidden
+              />
+            );
+          })}
 
           {activeIndex !== null ? (
             <>
               <span className="detail-trend-chart__guide" style={{ left: `${shownPoint[0]}%` }} aria-hidden />
-              <span
-                className="detail-trend-chart__active-dot"
-                style={{ left: `${shownPoint[0]}%`, top: `${shownPoint[1]}%` }}
-                aria-hidden
-              />
+              {shownValue !== null && (
+                <span
+                  className="detail-trend-chart__active-dot"
+                  style={{ left: `${shownPoint[0]}%`, top: `${shownPoint[1]}%` }}
+                  aria-hidden
+                />
+              )}
               <div
                 className="trend-chart-tooltip visible"
                 role="tooltip"

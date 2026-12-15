@@ -39,6 +39,7 @@ const navItems: NavItem[] = [
     children: [
       { labelKey: 'nav.insightOpenWorld', path: '/insight/open-world' },
       { labelKey: 'nav.insightLeaderboard', path: '/insight/open-leaderboard' },
+      { labelKey: 'nav.insightOpenGalaxy', path: '/insight/open-galaxy' },
     ],
   },
   { labelKey: 'nav.profile', path: '/profile', icon: <User className="size-4" strokeWidth={1.5} /> },
@@ -63,7 +64,7 @@ interface AppLayoutProps {
 }
 
 // 未登录状态下仍可访问的路径（公开路径）
-const PUBLIC_PATHS = new Set<string>(['/insight', '/insight/open-world']);
+const PUBLIC_PATHS = new Set<string>(['/insight', '/insight/open-world', '/insight/open-galaxy']);
 
 export function AppLayout({ publicMode = false }: AppLayoutProps) {
   const { logout, isAuthenticated } = useAuth();

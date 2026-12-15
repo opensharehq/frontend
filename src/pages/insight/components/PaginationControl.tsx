@@ -41,6 +41,7 @@ export function PaginationControl({
       <button
         type="button"
         id="prevPageBtn"
+        aria-label={t('insight.previousPage')}
         disabled={currentPage === 1}
         onClick={() => onPageChange(currentPage - 1)}
         className={`time-picker-arrow flex flex-shrink-0 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:bg-secondary hover:text-primary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-inset disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40 ${dense && compact ? 'size-10 sm:size-7' : 'h-10 w-9'}`}
@@ -81,6 +82,7 @@ export function PaginationControl({
       <button
         type="button"
         id="nextPageBtn"
+        aria-label={t('insight.nextPage')}
         disabled={currentPage === totalPages}
         onClick={() => onPageChange(currentPage + 1)}
         className={`time-picker-arrow flex flex-shrink-0 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:bg-secondary hover:text-primary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-inset disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40 ${dense && compact ? 'size-10 sm:size-7' : 'h-10 w-9'}`}

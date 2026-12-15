@@ -1,5 +1,5 @@
 import { Icon } from '@iconify/react/offline';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Lang, LeaderboardItem, LeaderboardMeta } from '../types/api';
 import {
   communityActivityActorKey,
@@ -10,6 +10,7 @@ import {
   buildCommunityOpenRankDisplayRows,
   getCommunityOpenRankDataBounds,
   type CommunityOpenRankDetailsFile,
+  type CommunityOpenRankDisplayRow,
 } from '../domain/communityOpenRankDetails';
 import { TimeRangePicker } from './TimeRangePicker';
 import { LeaderboardAvatar } from './LeaderboardAvatar';
@@ -56,8 +57,6 @@ export function CommunityDeveloperOpenRank({
   t,
   detailHeader,
 }: Props) {
-  const [page, setPage] = useState(1);
-
   const dataBounds = useMemo(() => getCommunityOpenRankDataBounds(details, timeType), [details, timeType]);
 
   const rows = useMemo(
@@ -85,40 +84,68 @@ export function CommunityDeveloperOpenRank({
     }
   }, [dataBounds, timeType, sectionTimeValue, onSectionTimeChange]);
 
-  const totalPages = rows.length === 0 ? 0 : Math.ceil(rows.length / PAGE_SIZE);
+  const timePicker = (
+    <div className="w-40 min-w-[9rem] flex-shrink-0 sm:w-44 sm:min-w-[9.5rem]">
+      <TimeRangePicker
+        meta={meta}
+        timeType={timeType}
+        timeValue={sectionTimeValue}
+        lang={lang}
+        t={t}
+        hideOuterLabel
+        dense
+        boundsOverride={dataBounds}
+        onValueChange={onSectionTimeChange}
+        onCommit={() => {}}
+      />
+    </div>
+  );
+  return (
+    <CommunityDeveloperRanking
+      rows={rows}
+      t={t}
+      full={{ timePicker, activityByActor, detailHeader }}
+      onSelect={(r) => onDeveloperClick({
+        itemType: 'user',
+        platform: r.platform,
+        id: r.id,
+        login: r.login,
+        name: r.login,
+        avatar: r.avatarUrl,
+      })}
+    />
+  );
+}
 
+type RankingProps<Row extends CommunityOpenRankDisplayRow> = {
+  rows: Row[];
+  t: Props['t'];
+  onSelect: (row: Row) => void;
+  full?: {
+    timePicker: ReactNode;
+    activityByActor: ReturnType<typeof getCommunityActivityCounts>;
+    detailHeader?: Props['detailHeader'];
+  };
+};
+
+/** Fixed-window previews supply pre-ranked rows and omit the full dashboard controls. */
+export function CommunityDeveloperRanking<Row extends CommunityOpenRankDisplayRow>({
+  rows, t, onSelect, full,
+}: RankingProps<Row>) {
+  const [page, setPage] = useState(1);
+  const pageSize = full ? PAGE_SIZE : 5;
+  const totalPages = Math.ceil(rows.length / pageSize);
+  const detailHeader = full?.detailHeader;
   useEffect(() => {
     setPage(1);
-  }, [details, timeType, sectionTimeValue]);
-
-  useEffect(() => {
-    if (totalPages <= 0) return;
-    setPage((p) => Math.min(Math.max(1, p), totalPages));
-  }, [totalPages]);
-
-  const pageRows = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE;
-    return rows.slice(start, start + PAGE_SIZE);
-  }, [rows, page]);
+  }, [rows]);
+  const pageRows = rows.slice((page - 1) * pageSize, page * pageSize);
 
   const controls = (
     <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-      <div className="w-40 min-w-[9rem] flex-shrink-0 sm:w-44 sm:min-w-[9.5rem]">
-        <TimeRangePicker
-          meta={meta}
-          timeType={timeType}
-          timeValue={sectionTimeValue}
-          lang={lang}
-          t={t}
-          hideOuterLabel
-          dense
-          boundsOverride={dataBounds}
-          onValueChange={onSectionTimeChange}
-          onCommit={() => {}}
-        />
-      </div>
+      {full?.timePicker}
       {totalPages > 0 ? (
-        <div className="w-[8rem] flex-shrink-0 sm:w-36">
+        <div className={full ? 'w-[8rem] flex-shrink-0 sm:w-36' : 'w-40 shrink-0 sm:w-36'}>
           <PaginationControl
             currentPage={page}
             totalPages={totalPages}
@@ -159,16 +186,18 @@ export function CommunityDeveloperOpenRank({
         {rows.length === 0 ? (
           <p className="py-8 text-center text-sm font-mono text-muted-foreground">{t('insight.noData')}</p>
         ) : (
-          <table className="w-full min-w-[59rem] table-fixed text-xs">
+          <table className={`w-full table-fixed text-xs ${full ? 'min-w-[59rem]' : ''}`}>
             <thead className="whitespace-nowrap bg-background font-mono leading-tight text-muted-foreground [&_th]:py-2 [&_th]:font-semibold">
               <tr>
-                <th scope="col" className="w-20 px-2">{t('insight.detailCommunityColRank')}</th>
-                <th scope="col" className="w-16 px-0.5">{t('insight.detailCommunityColPlatform')}</th>
+                <th scope="col" className={full ? 'w-20 px-2' : 'w-11'}>{t('insight.detailCommunityColRank')}</th>
+                {full && <th scope="col" className="w-16 px-0.5">{t('insight.detailCommunityColPlatform')}</th>}
                 <th scope="col" className="px-2 text-left">{t('insight.headerName')}</th>
-                <th scope="col" className="w-30 px-2">{t('insight.detailCommunityColUserDashboard')}</th>
-                <th scope="col" className="w-20 px-2 text-right">{t('insight.headerOpenRank')}</th>
-                <th scope="col" className="w-20 px-2 text-right">{t('insight.detailCommunityColChange')}</th>
-                {ACTIVITY_COLUMNS.map(([field, label, width]) => (
+                {full && <th scope="col" className="w-30 px-2">{t('insight.detailCommunityColUserDashboard')}</th>}
+                <th scope="col" className={full ? 'w-20 px-2 text-right' : 'w-28 px-2 text-right whitespace-normal text-balance'}>
+                  {t(full ? 'insight.headerOpenRank' : 'insight.talentOpenrankContribution')}
+                </th>
+                {full && <th scope="col" className="w-20 px-2 text-right">{t('insight.detailCommunityColChange')}</th>}
+                {full && ACTIVITY_COLUMNS.map(([field, label, width]) => (
                   <th key={field} scope="col" className={`${width} px-2 text-right`}>{t(label)}</th>
                 ))}
               </tr>
@@ -178,7 +207,7 @@ export function CommunityDeveloperOpenRank({
                 const profileUrl = getDeveloperProfileUrlByPlatform(r.platform, r.login);
                 const nameCls = 'block truncate text-xs font-medium leading-tight text-foreground';
                 const actorKey = communityActivityActorKey(r.platform, r.id);
-                const counts = actorKey ? activityByActor.get(actorKey) : undefined;
+                const counts = actorKey ? full?.activityByActor.get(actorKey) : undefined;
                 return (
                   <tr
                     key={`${r.platform}-${r.id}-${r.login}`}
@@ -189,20 +218,36 @@ export function CommunityDeveloperOpenRank({
                         <span className="w-6 shrink-0 text-center font-mono font-bold tabular-nums text-muted-foreground">
                           {r.rank}
                         </span>
-                        <DeltaDisplay value={r.rankDelta} isInt compact />
+                        {full && <DeltaDisplay value={r.rankDelta} isInt compact />}
                       </div>
                     </td>
-                    <td>
-                      <span className="flex justify-center" title={r.platform} aria-label={r.platform}>
-                        <RepoPlatformIcon platform={r.platform} size="xs" />
-                      </span>
-                    </td>
+                    {full && (
+                      <td>
+                        <span className="flex justify-center" title={r.platform} aria-label={r.platform}>
+                          <RepoPlatformIcon platform={r.platform} size="xs" />
+                        </span>
+                      </td>
+                    )}
                     <td>
                       <div className="flex items-center gap-2">
                         <div className="relative size-7 shrink-0">
                           <LeaderboardAvatar avatar={r.avatarUrl} displayName={r.login} sizeClass="size-7" circular />
+                          {!full && (
+                            <span className="absolute -right-1 -bottom-1 rounded-full bg-card p-0.5 leading-none" title={r.platform}>
+                              <RepoPlatformIcon platform={r.platform} size="xs" />
+                            </span>
+                          )}
                         </div>
-                        {profileUrl === '#' ? (
+                        {!full ? (
+                          <button
+                            type="button"
+                            className={`${nameCls} min-w-0 cursor-pointer rounded py-2 hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring`}
+                            onClick={() => onSelect(r)}
+                            title={`${r.login} · ${r.platform}`}
+                          >
+                            {r.login}
+                          </button>
+                        ) : profileUrl === '#' ? (
                           <span className={nameCls}>{r.login}</span>
                         ) : (
                           <a
@@ -216,33 +261,28 @@ export function CommunityDeveloperOpenRank({
                         )}
                       </div>
                     </td>
-                    <td>
-                      <button
-                        type="button"
-                        title={t('insight.detailCommunityColUserDashboard')}
-                        aria-label={t('insight.detailCommunityColUserDashboard')}
-                        onClick={() =>
-                          onDeveloperClick({
-                            itemType: 'user',
-                            platform: r.platform,
-                            id: r.id,
-                            login: r.login,
-                            name: r.login,
-                            avatar: r.avatarUrl,
-                          })
-                        }
-                        className="mx-auto flex size-10 items-center justify-center rounded-lg border border-border bg-secondary text-primary transition-colors hover:border-primary/50 hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:size-8"
-                      >
-                        <Icon icon="mdi:view-dashboard-outline" className="text-lg" aria-hidden />
-                      </button>
-                    </td>
+                    {full && (
+                      <td>
+                        <button
+                          type="button"
+                          title={t('insight.detailCommunityColUserDashboard')}
+                          aria-label={t('insight.detailCommunityColUserDashboard')}
+                          onClick={() => onSelect(r)}
+                          className="mx-auto flex size-10 items-center justify-center rounded-lg border border-border bg-secondary text-primary transition-colors hover:border-primary/50 hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:size-8"
+                        >
+                          <Icon icon="mdi:view-dashboard-outline" className="text-lg" aria-hidden />
+                        </button>
+                      </td>
+                    )}
                     <td className="text-right font-mono text-sm font-bold leading-none tabular-nums text-foreground">
                       {r.score.toFixed(1)}
                     </td>
-                    <td>
-                      <div className="flex justify-end"><DeltaDisplay value={r.openrankDelta} compact /></div>
-                    </td>
-                    {ACTIVITY_COLUMNS.map(([field]) => (
+                    {full && (
+                      <td>
+                        <div className="flex justify-end"><DeltaDisplay value={r.openrankDelta} compact /></div>
+                      </td>
+                    )}
+                    {full && ACTIVITY_COLUMNS.map(([field]) => (
                       <td key={field} className="text-right font-mono tabular-nums text-foreground">
                         {counts?.[field] ?? '-'}
                       </td>

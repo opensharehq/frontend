@@ -42,6 +42,7 @@ const TalentReachDetailPage = lazy(() => import('../pages/talent-reach-detail'))
 const InsightPage = lazy(() => import('../pages/insight/index'));
 const InsightDispatcher = lazy(() => import('../pages/insight/insight-dispatcher'));
 const OverviewPage = lazy(() => import('../pages/insight/open-world'));
+const OpenGalaxyPage = lazy(() => import('../pages/insight/open-galaxy'));
 
 function lazyElement(element: ReactNode) {
   return <LazyElement>{element}</LazyElement>;
@@ -74,6 +75,7 @@ export const router = createBrowserRouter([
         children: [
           { path: '/insight', element: <Navigate to="/insight/open-world" replace /> },
           { path: '/insight/open-world', element: lazyElement(<OverviewPage />) },
+          { path: '/insight/open-galaxy', element: lazyElement(<OpenGalaxyPage />) },
           { path: '/insight/open-world/gosd', element: lazyElement(<OverviewPage halfYear />) },
         ],
       },

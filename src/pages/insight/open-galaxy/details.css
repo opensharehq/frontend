@@ -1,0 +1,124 @@
+.galaxy-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+  min-width: 0;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.galaxy-details .galaxy-detail-action {
+  display: inline-flex;
+  min-width: 2.125rem;
+  min-height: 2.125rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--card);
+  color: var(--foreground);
+  cursor: pointer;
+  font-size: 0.75rem;
+}
+
+.galaxy-details .galaxy-detail-action:hover {
+  background: var(--secondary);
+  color: var(--primary);
+}
+
+.galaxy-details :is(button, a):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+/* Dashboard breakpoints follow the viewport. The galaxy drawer stays narrow on desktop. */
+.galaxy-details .insight-detail-hero {
+  box-shadow: none;
+}
+
+.galaxy-details .insight-detail-hero__content {
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 0;
+  gap: 0.75rem;
+  padding: 0.875rem;
+}
+
+.galaxy-details .insight-detail-hero__avatar {
+  width: 3.5rem;
+}
+
+.galaxy-details .insight-detail-hero__eyebrow {
+  margin-bottom: 0.3rem;
+  letter-spacing: 0.04em;
+}
+
+.galaxy-details .insight-detail-hero__title {
+  font-size: 1.25rem;
+}
+
+.galaxy-details .insight-detail-hero__aside {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.galaxy-details .insight-detail-hero__aside a {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.galaxy-details .insight-detail-metric.is-compact {
+  height: 100%;
+  padding: 0.65rem;
+  border-radius: 0.75rem;
+}
+
+.galaxy-details [aria-pressed="true"] .insight-detail-metric {
+  border-color: var(--metric-accent);
+}
+
+.galaxy-details .insight-detail-metric__header {
+  gap: 0.375rem;
+}
+
+.galaxy-details .insight-detail-metric__icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.galaxy-details .insight-detail-metric.is-compact .insight-detail-metric__value,
+.galaxy-details .detail-trend-chart__latest-row > strong {
+  font-size: 1.125rem;
+}
+
+.galaxy-details .insight-detail-metric__change {
+  color: var(--muted-foreground);
+  font-size: 0.625rem;
+}
+
+.galaxy-details .detail-trend-chart__header {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.galaxy-details .detail-trend-chart__header > :first-child {
+  flex: 1 1 7.5rem;
+}
+
+.galaxy-details .detail-trend-chart__y-axis,
+.galaxy-details .trend-chart-wrap {
+  height: 6rem;
+}
+
+.galaxy-details .page-select-trigger [data-slot="select-value"] {
+  padding-inline: 0.125rem 0.75rem;
+}
+
+.galaxy-details .page-select-trigger {
+  padding-inline: 0.25rem;
+}
+
+.galaxy-details th:last-child {
+  word-break: keep-all;
+}

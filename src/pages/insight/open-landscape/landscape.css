@@ -78,6 +78,8 @@
 
 .landscape-scroll {
   flex: 1;
+  /* Keep Radix's fixed-position previews in the landscape's native scroll chain. */
+  contain: layout;
   overflow-y: auto;
   overscroll-behavior: contain;
   margin-top: .25rem;
@@ -186,11 +188,15 @@
   --muted-foreground: color-mix(in srgb, var(--foreground) 72%, var(--popover));
   width: min(23rem, 100vw - 1.5rem);
   max-width: var(--radix-hover-card-content-available-width);
-  max-height: var(--radix-hover-card-content-available-height);
-  overflow-y: auto;
-  overscroll-behavior: contain;
   overflow-wrap: anywhere;
   border-radius: .75rem;
+}
+/* On narrow screens, neither side of the tile may fit the entire preview. */
+.landscape-preview[data-side="bottom"] {
+  translate: 0 min(0px, var(--radix-hover-card-content-available-height) - 100%);
+}
+.landscape-preview[data-side="top"] {
+  translate: 0 max(0px, 100% - var(--radix-hover-card-content-available-height));
 }
 .landscape-preview .detail-trend-chart__header { gap: .5rem; margin-bottom: .75rem; }
 .landscape-preview .detail-trend-chart__latest-row { gap: .25rem .5rem; }

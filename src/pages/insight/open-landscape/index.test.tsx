@@ -80,6 +80,9 @@ async function setup(firstResponse?: Response, lng = 'zh') {
       </MemoryRouter>
     </I18nextProvider>,
   );
+  const viewport = screen.getByRole('tabpanel').parentElement!;
+  vi.spyOn(viewport, 'clientWidth', 'get').mockReturnValue(1280);
+  vi.spyOn(viewport, 'clientHeight', 'get').mockReturnValue(600);
   return fetchMeta;
 }
 
@@ -151,6 +154,22 @@ it('loads a localized preview only on hover and reuses its monthly OpenRank hist
   await user.hover(tile);
   expect(await screen.findByText('编码智能体')).toBeVisible();
   expect(requests).toHaveBeenCalledTimes(3);
+});
+
+it('lets wheel events over the preview reach the landscape scroll container', async () => {
+  const requests = await setup();
+  const tile = await screen.findByRole('link', { name: /Codex.*OpenAI/ });
+  const viewport = tile.closest('.landscape-scroll')!;
+  const onWheel = vi.fn();
+  viewport.addEventListener('wheel', onWheel);
+  requests.mockResolvedValueOnce(Response.json({ ...codex, label_type: 'Project', description: 'Coding agent' }))
+    .mockResolvedValueOnce(Response.json({ '2026-10': 40, '2026-11': 83.45 }));
+  await userEvent.hover(tile);
+  const preview = within(await screen.findByRole('region', { name: 'Codex' }));
+  const chart = await preview.findByRole('img', { name: /OpenRank/ });
+  expect(fireEvent.wheel(chart, { deltaY: 80, cancelable: true })).toBe(true);
+  expect(fireEvent.wheel(preview.getByText('Coding agent'), { deltaY: -80, cancelable: true })).toBe(true);
+  expect(onWheel).toHaveBeenCalledTimes(2);
 });
 
 it('retains the full name, initiator and exported score if preview files are absent', async () => {

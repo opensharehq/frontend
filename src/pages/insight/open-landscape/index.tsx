@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Bot, ChevronDown, Cloud, Database, ExternalLink, HelpCircle, Landmark, Layers3, Minus, Plus, Search, X } from 'lucide-react';
@@ -66,9 +66,9 @@ function CategoryName({ category, zh }: { category: Category; zh: boolean }) {
   );
 }
 
-function ProjectTile({ project, logoSize, zh, ownerLabel, preview, side }: {
+function ProjectTile({ project, logoSize, zh, ownerLabel, preview, side, viewport }: {
   project: ProjectItem; logoSize: number; zh: boolean; ownerLabel: string;
-  preview: PreviewLoader; side: 'right' | 'bottom';
+  preview: PreviewLoader; side: 'right' | 'bottom'; viewport: HTMLDivElement | null;
 }) {
   const previewId = useId();
   const { initiator, owner } = project;
@@ -99,7 +99,8 @@ function ProjectTile({ project, logoSize, zh, ownerLabel, preview, side }: {
           </Link>
         </HoverCardTrigger>
         <HoverCardContent id={previewId} role="region" aria-label={name} side={side} sideOffset={6}
-          collisionPadding={10} hideWhenDetached className="landscape-preview shadow-xl">
+          container={viewport} collisionBoundary={viewport} collisionPadding={10} hideWhenDetached
+          className="landscape-preview shadow-xl">
           <ProjectPreview project={project} zh={zh} load={preview} />
         </HoverCardContent>
       </HoverCard>
@@ -145,18 +146,18 @@ export default function OpenLandscapePage() {
     [category, domain, query]);
   const [zoom, setZoom] = useState(100);
   const [width, setWidth] = useState(1000);
-  const viewport = useRef<HTMLDivElement>(null);
+  const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
 
   useLayoutEffect(() => {
-    const element = viewport.current!;
+    if (!viewport) return;
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(element);
+    observer.observe(viewport);
     return () => observer.disconnect();
-  }, []);
+  }, [viewport]);
 
   useLayoutEffect(() => {
-    viewport.current!.scrollTop = 0;
-  }, [domain, category, query]);
+    if (viewport) viewport.scrollTop = 0;
+  }, [viewport, domain, category, query]);
 
   function filter(key: string, value: string) {
     const next = new URLSearchParams(params);
@@ -223,7 +224,7 @@ export default function OpenLandscapePage() {
           </div>
         </div>
       </div>
-      <div ref={viewport} className="landscape-scroll dark-scrollbar" style={{ '--scale': zoom / 100 } as CSSProperties}>
+      <div ref={setViewport} className="landscape-scroll dark-scrollbar" style={{ '--scale': zoom / 100 } as CSSProperties}>
         <TabsContent value={domainKey} key={domainKey} className="space-y-5">
           {sections.map(({ parent, groups }) => {
             const spans = groupSpans(groups.map(group => group.cells), columns);
@@ -244,7 +245,8 @@ export default function OpenLandscapePage() {
                         <ul style={{ gridTemplateColumns: `repeat(${projectColumns(items, spans[i])}, minmax(0, 1fr))` }}>
                           {items.map(item => (
                             <ProjectTile key={item.id} project={item} logoSize={projectLogoSize(item, label)}
-                              zh={zh} ownerLabel={ownerLabel} preview={preview} side={width >= 900 ? 'right' : 'bottom'} />
+                              zh={zh} ownerLabel={ownerLabel} preview={preview} viewport={viewport}
+                              side={width >= 900 ? 'right' : 'bottom'} />
                           ))}
                         </ul>
                       </section>

@@ -31,6 +31,7 @@ export function ProjectPreview({ project, zh, load }: {
     return () => controller.abort();
   }, [id, load]);
 
+  const algorithms = project.meta?.cryptography?.algorithms;
   const name = displayName({ ...project, ...meta }, zh);
   const openProject = t('insight.landscape.openProject', { name });
   const initiator = project.initiator ?? selectInitiator(meta?.labels ?? []);
@@ -63,6 +64,13 @@ export function ProjectPreview({ project, zh, load }: {
         <div className="my-3 h-5 w-4/5 rounded bg-secondary motion-safe:animate-pulse" aria-hidden="true" />
       ) : (
         <p className="my-3 text-[.8125rem] leading-relaxed">{description || t('insight.landscape.noDescription')}</p>
+      )}
+      {algorithms && (
+        <p className="mb-3 max-h-20 overflow-auto text-xs leading-relaxed text-muted-foreground">
+          {algorithms.length ? (
+            <><strong>{t('insight.landscape.algorithms')}</strong> · {algorithms.join(' · ')}</>
+          ) : t('insight.landscape.unconfirmed')}
+        </p>
       )}
       <div className="border-t border-border pt-3">
         {trend?.months.length ? (

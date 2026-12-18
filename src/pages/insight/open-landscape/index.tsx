@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Bot, ChevronDown, Cloud, Database, ExternalLink, HelpCircle, Landmark, Layers3, Minus, Plus, Search, X } from 'lucide-react';
+import { Bot, ChevronDown, Cloud, Database, ExternalLink, HelpCircle, KeyRound, Landmark, Layers3, Minus, Plus, Search, X } from 'lucide-react';
 import { ThemeToggle } from '@/app/components/theme-toggle';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/app/components/ui/hover-card';
 import { Input } from '@/app/components/ui/input';
@@ -19,7 +19,7 @@ import {
 } from './model';
 import './landscape.css';
 
-const domainIcons: Record<string, typeof Bot> = { agentic_ai: Bot, database: Database, cloud_native: Cloud };
+const domainIcons: Record<string, typeof Bot> = { agentic_ai: Bot, database: Database, cloud_native: Cloud, cryptography: KeyRound };
 const sizes = [75, 85, 100, 115, 130];
 
 function CardSizeHelp() {
@@ -169,7 +169,8 @@ export default function OpenLandscapePage() {
   const columns = Math.max(2, Math.floor(width / (0.92 * zoom)));
   const zoomIndex = sizes.indexOf(zoom);
   const domainKey = slug(selected);
-  const searchLabel = t('insight.landscape.search');
+  const crypto = domainKey === 'cryptography';
+  const searchLabel = t(crypto ? 'insight.landscape.searchCrypto' : 'insight.landscape.search');
   const ownerLabel = t('insight.landscape.owner');
 
   return (
@@ -275,7 +276,7 @@ export default function OpenLandscapePage() {
               </a>
             </span>
             <span>{t('insight.landscape.source')} <a href={`https://github.com/X-lab2017/open-digger/tree/master/labeled_data/technology/${domainKey}`} target="_blank" rel="noopener noreferrer">
-              OpenDigger <ExternalLink aria-hidden="true" />
+              OpenDigger{crypto && ' · TheLabLens / Crypto-cbom · CC BY-SA 4.0'} <ExternalLink aria-hidden="true" />
             </a></span>
           </footer>
         </TabsContent>

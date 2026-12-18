@@ -219,7 +219,7 @@
 .landscape-footer a:hover { text-decoration: underline; }
 .landscape-footer svg { width: .85rem; height: .85rem; }
 
-@container landscape (width < 700px) {
+@container landscape (width < 910px) {
   .landscape-toolbar { flex-direction: column; padding-bottom: .5rem; }
   .landscape-tabs { width: 100%; height: 2.4rem; justify-content: space-between; gap: 0; }
   .landscape-tabs button { padding: 0; font-size: .8125rem; }
@@ -230,6 +230,10 @@
   .landscape-header h1 { font-size: 1.25rem; }
   .landscape-count { font-size: .75rem; }
   .landscape-search { order: 1; width: 100%; }
+}
+@container landscape (width < 460px) {
+  .landscape-tabs { display: grid; grid-template-columns: 1fr 1fr; height: auto; }
+  .landscape-tabs button { height: 2rem; }
 }
 @container landscape (width < 350px) {
   .landscape-header > div:first-child > svg { display: none; }

@@ -24,6 +24,13 @@ const domains: Record<string, unknown> = {
       ],
     }],
   },
+  cryptography: {
+    id: ':technology/cryptography', label_type: 'Tech-0', name: 'Cryptography', name_zh: '密码学',
+    children: [
+      { id: ':projects/botan', type: 'Project', name: 'Botan', meta: { cryptography: { algorithms: ['sha-256'] } } },
+      { id: ':projects/test', type: 'Project', name: 'Other', meta: { cryptography: { algorithms: [] } } },
+    ],
+  },
   database: {
     id: ':technology/database', label_type: 'Tech-0', name: 'Database', name_zh: '数据库',
     children: [{
@@ -345,4 +352,33 @@ it.each([
   fireEvent.click(await screen.findByRole('button', { name: '重试' }));
   expect(await screen.findByText('Codex')).toBeVisible();
   expect(fetchMeta).toHaveBeenCalledTimes(2);
+});
+
+it('searches the cryptography domain by algorithm with or without punctuation', async () => {
+  const user = userEvent.setup();
+  await setup();
+  await user.click(screen.getByRole('tab', { name: '密码学' }));
+  await screen.findByText('Botan');
+  const input = screen.getByLabelText('搜索项目、发起方或算法');
+  for (const value of ['SHA256', 'SHA-256', 'sha 256']) {
+    fireEvent.change(input, { target: { value } });
+    expect(screen.getByText('Botan')).toBeInTheDocument();
+    expect(screen.queryByText('Other')).not.toBeInTheDocument();
+  }
+});
+
+it.each([
+  ['Botan', 'sha-256'],
+  ['Other', '算法证据待核实'],
+])('shows the exported algorithm evidence for %s without requiring a history file', async (name, text) => {
+  const user = userEvent.setup();
+  const requests = await setup();
+  await user.click(screen.getByRole('tab', { name: '密码学' }));
+  const tile = await screen.findByRole('link', { name });
+  requests.mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockResolvedValueOnce(new Response(null, { status: 404 }));
+  await user.hover(tile);
+  const preview = await screen.findByRole('region', { name });
+  expect(await within(preview).findByText('暂无 OpenRank 历史数据')).toBeVisible();
+  expect(preview).toHaveTextContent(text);
 });

@@ -1300,6 +1300,9 @@
     "talentTechAreaTitle": "Tech Area Contribution",
     "talentNoData": "No talent data available",
     "landscape": {
+      "searchCrypto": "Search projects, initiators or algorithms",
+      "algorithms": "Related algorithms and primitives",
+      "unconfirmed": "Algorithm evidence pending",
       "domains": "Technology domains",
       "all": "All categories",
       "category": "Select a category",

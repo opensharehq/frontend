@@ -15,6 +15,10 @@ export const domains = [
     id: ':technology/cloud_native', name: 'Cloud Native', name_zh: '云原生',
     partner: { name: 'CNCF Landscape', href: 'https://landscape.cncf.io/' },
   },
+  {
+    id: ':technology/cryptography', name: 'Cryptography', name_zh: '密码学',
+    partner: { name: 'Crypto-cbom', href: 'https://github.com/TheLabLens/crypto-cbom' },
+  },
 ];
 
 const label = z.object({
@@ -24,6 +28,9 @@ const label = z.object({
   description: z.string().optional(),
   description_zh: z.string().optional(),
   type: z.string(),
+  meta: z.object({
+    cryptography: z.object({ algorithms: z.array(z.string()) }).optional(),
+  }).optional(),
 });
 
 export type Label = z.infer<typeof label>;

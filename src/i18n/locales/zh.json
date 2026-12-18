@@ -1300,6 +1300,9 @@
     "talentTechAreaTitle": "技术领域贡献分布",
     "talentNoData": "暂无人才画像数据",
     "landscape": {
+      "searchCrypto": "搜索项目、发起方或算法",
+      "algorithms": "相关算法与原语",
+      "unconfirmed": "算法证据待核实",
       "domains": "技术领域",
       "all": "全部分类",
       "category": "选择分类",

@@ -100,6 +100,7 @@ interface Group {
 
 export function buildLandscape(domain: Category, category: string, query: string) {
   const keyword = query.trim().toLowerCase();
+  const algorithm = keyword.replace(/[\s_-]+/g, '');
   const unique = new Set<string>();
   const sections: { parent: Category; groups: Group[] }[] = [];
 
@@ -107,7 +108,8 @@ export function buildLandscape(domain: Category, category: string, query: string
     const items = label.projects.filter(item => {
       const { name, name_zh, initiator, owner } = item;
       return !keyword || [name, name_zh, initiator?.name, initiator?.name_zh, owner]
-        .some(value => value?.toLowerCase().includes(keyword));
+        .some(value => value?.toLowerCase().includes(keyword))
+        || (algorithm && item.meta?.cryptography?.algorithms.some(id => id.replace(/-/g, '').includes(algorithm)));
     });
     items.forEach(item => unique.add(item.id));
     // A 2×2 tile needs four grid cells but still counts as one project.

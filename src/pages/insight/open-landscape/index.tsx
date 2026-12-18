@@ -275,9 +275,7 @@ export default function OpenLandscapePage() {
                 {selected.partner.name} <ExternalLink aria-hidden="true" />
               </a>
             </span>
-            <span>{t('insight.landscape.source')} <a href={crypto
-              ? 'https://oss.open-digger.cn/technology/cryptography/README.md'
-              : `https://github.com/X-lab2017/open-digger/tree/master/labeled_data/technology/${domainKey}`} target="_blank" rel="noopener noreferrer">
+            <span>{t('insight.landscape.source')} <a href={`https://github.com/X-lab2017/open-digger/tree/master/labeled_data/technology/${domainKey}`} target="_blank" rel="noopener noreferrer">
               OpenDigger{crypto && ' · TheLabLens / Crypto-cbom · CC BY-SA 4.0'} <ExternalLink aria-hidden="true" />
             </a></span>
           </footer>

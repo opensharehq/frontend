@@ -27,7 +27,7 @@ const domains: Record<string, unknown> = {
   cryptography: {
     id: ':technology/cryptography', label_type: 'Tech-0', name: 'Cryptography', name_zh: '密码学',
     children: [
-      { id: ':projects/botan', type: 'Project', name: 'Botan', meta: { cryptography: { algorithms: ['sha-256'] } } },
+      { id: ':projects/botan', type: 'Project', name: 'Botan', meta: { version: '1', cryptography: { algorithms: ['sha-256'] } } },
       { id: ':projects/test', type: 'Project', name: 'Other', meta: { cryptography: { algorithms: [] } } },
     ],
   },
@@ -296,36 +296,42 @@ it('shows a long category name in full even when the exported description is mis
   expect(await screen.findByRole('tooltip')).toHaveTextContent('Framework - SDK');
 });
 
-it('loads domains on demand and switches the partner link with the selected tab', async () => {
+it('loads domains on demand and switches the partner and source links with the selected tab', async () => {
   const user = userEvent.setup();
   const fetchMeta = await setup();
-  function expectPartner(name: string, href: string) {
-    const links = screen.getAllByRole('link', { name: /^(Agentic AI Landscape|DB-Engines|CNCF Landscape)$/ });
+  function expectLinks(domain: string, name: string, href: string) {
+    const links = screen.getAllByRole('link', { name: /^(Agentic AI Landscape|DB-Engines|CNCF Landscape|Crypto-cbom)$/ });
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAccessibleName(name);
     expect(links[0]).toHaveAttribute('href', href);
     expect(links[0]).toHaveAttribute('target', '_blank');
     expect(links[0]).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(screen.getByRole('link', { name: 'OpenDigger' })).toBeVisible();
+    expect(screen.getByRole('link', { name: /^OpenDigger/ })).toHaveAttribute(
+      'href', `https://github.com/X-lab2017/open-digger/tree/master/labeled_data/technology/${domain}`,
+    );
   }
   await screen.findByText('Codex');
   expect(fetchMeta).toHaveBeenCalledTimes(1);
-  expectPartner('Agentic AI Landscape', 'https://insights.inclusion-ai.org/');
+  expectLinks('agentic_ai', 'Agentic AI Landscape', 'https://insights.inclusion-ai.org/');
   await user.click(screen.getByRole('tab', { name: '数据库' }));
   expect(await screen.findByRole('link', { name: /GraphDB.*Team/ })).toBeVisible();
   expect(screen.getByRole('heading', { level: 2, name: /图数据库/ })).toBeVisible();
   expect(screen.queryByText('Codex')).not.toBeInTheDocument();
-  expectPartner('DB-Engines', 'https://db-engines.com/');
+  expectLinks('database', 'DB-Engines', 'https://db-engines.com/');
   await user.click(screen.getByRole('tab', { name: '云原生' }));
   expect(await screen.findByRole('link', { name: /Cloud.*Lab/ })).toBeVisible();
-  expectPartner('CNCF Landscape', 'https://landscape.cncf.io/');
+  expectLinks('cloud_native', 'CNCF Landscape', 'https://landscape.cncf.io/');
+  await user.click(screen.getByRole('tab', { name: '密码学' }));
+  expect(await screen.findByText('Botan')).toBeVisible();
+  expectLinks('cryptography', 'Crypto-cbom', 'https://github.com/TheLabLens/crypto-cbom');
+  expect(screen.getByRole('link', { name: /^OpenDigger/ })).toHaveTextContent('TheLabLens / Crypto-cbom · CC BY-SA 4.0');
   expect(fetchMeta.mock.calls.map(([url]) => String(url).split('?')[0])).toEqual(
-    ['agentic_ai', 'database', 'cloud_native'].map(key => `https://oss.open-digger.cn/technology/${key}/meta.json`),
+    ['agentic_ai', 'database', 'cloud_native', 'cryptography'].map(key => `https://oss.open-digger.cn/technology/${key}/meta.json`),
   );
   await user.click(screen.getByRole('tab', { name: 'Agentic AI' }));
   expect(screen.getByText('Codex')).toBeVisible();
-  expectPartner('Agentic AI Landscape', 'https://insights.inclusion-ai.org/');
-  expect(fetchMeta).toHaveBeenCalledTimes(3);
+  expectLinks('agentic_ai', 'Agentic AI Landscape', 'https://insights.inclusion-ai.org/');
+  expect(fetchMeta).toHaveBeenCalledTimes(4);
 });
 
 it('filters by initiator and clears the search without loading metadata again', async () => {
@@ -352,6 +358,21 @@ it.each([
   fireEvent.click(await screen.findByRole('button', { name: '重试' }));
   expect(await screen.findByText('Codex')).toBeVisible();
   expect(fetchMeta).toHaveBeenCalledTimes(2);
+});
+
+it('keeps the domain usable when a project has an unfamiliar metadata format', async () => {
+  await setup(Response.json({
+    id: ':technology/agentic_ai', label_type: 'Tech-0', name: 'Agentic AI',
+    children: [
+      { ...codex, meta: { cryptography: { algorithms: [{ id: 'sha-256' }] } } },
+      { id: ':projects/demo', type: 'Project', name: 'Demo', meta: { tags: ['example'] } },
+    ],
+  }));
+  expect(await screen.findByText('Codex')).toBeVisible();
+  expect(screen.getByText('Demo')).toBeVisible();
+  fireEvent.change(screen.getByLabelText('搜索项目或发起方'), { target: { value: 'demo' } });
+  expect(screen.getByText('Demo')).toBeVisible();
+  expect(screen.queryByText('Codex')).not.toBeInTheDocument();
 });
 
 it('searches the cryptography domain by algorithm with or without punctuation', async () => {

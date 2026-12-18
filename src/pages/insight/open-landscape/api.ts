@@ -29,7 +29,7 @@ const label = z.object({
   description_zh: z.string().optional(),
   type: z.string(),
   meta: z.object({
-    cryptography: z.object({ algorithms: z.array(z.string()) }).optional(),
+    cryptography: z.object({ algorithms: z.array(z.string()) }).optional().catch(undefined),
   }).optional(),
 });
 
